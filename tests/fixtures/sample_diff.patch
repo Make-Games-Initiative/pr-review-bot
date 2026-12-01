@@ -1,0 +1,96 @@
+diff --git a/src/api/handler.py b/src/api/handler.py
+new file mode 100644
+--- /dev/null
++++ b/src/api/handler.py
+@@ -0,0 +1,25 @@
++from fastapi import APIRouter, HTTPException
++from pydantic import BaseModel
++
++router = APIRouter()
++
++class CreateUserRequest(BaseModel):
++    name: str
++    email: str
++
++@router.post("/users")
++async def create_user(req: CreateUserRequest):
++    """Create a new user."""
++    if not req.email:
++        raise HTTPException(status_code=400, detail="Email required")
++    return {"id": 1, "name": req.name, "email": req.email}
++
++@router.get("/users/{user_id}")
++async def get_user(user_id: int):
++    """Get user by ID."""
++    return {"id": user_id, "name": "Test"}
++
++@router.delete("/users/{user_id}")
++async def delete_user(user_id: int):
++    """Delete a user."""
++    return {"deleted": True}
+diff --git a/src/components/UserForm.tsx b/src/components/UserForm.tsx
+--- a/src/components/UserForm.tsx
++++ b/src/components/UserForm.tsx
+@@ -1,10 +1,15 @@
+-import React from 'react';
++import React, { useState } from 'react';
+
+ export function UserForm() {
+-  return <div>placeholder</div>;
++  const [name, setName] = useState('');
++  const [email, setEmail] = useState('');
++
++  return (
++    <form onSubmit={(e) => { e.preventDefault(); }}>
++      <input value={name} onChange={(e) => setName(e.target.value)} />
++      <input value={email} onChange={(e) => setEmail(e.target.value)} />
++      <button type="submit">Create</button>
++    </form>
++  );
+ }
+diff --git a/lib/compute.rs b/lib/compute.rs
+--- a/lib/compute.rs
++++ b/lib/compute.rs
+@@ -10,6 +10,14 @@ pub fn add(a: i32, b: i32) -> i32 {
+     a + b
+ }
+
++pub fn divide(a: f64, b: f64) -> f64 {
++    a / b
++}
++
++pub fn safe_divide(a: f64, b: f64) -> Option<f64> {
++    if b == 0.0 { None } else { Some(a / b) }
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+diff --git a/infra/stack.ts b/infra/stack.ts
+--- a/infra/stack.ts
++++ b/infra/stack.ts
+@@ -1,8 +1,16 @@
+ import * as cdk from 'aws-cdk-lib';
++import * as s3 from 'aws-cdk-lib/aws-s3';
+ import { Construct } from 'constructs';
+
+ export class MyStack extends cdk.Stack {
+   constructor(scope: Construct, id: string) {
+     super(scope, id);
++
++    new s3.Bucket(this, 'DataBucket', {
++      bucketName: 'my-data-bucket',
++      removalPolicy: cdk.RemovalPolicy.DESTROY,
++      autoDeleteObjects: true,
++    });
+   }
+ }
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -1,3 +1,5 @@
+ # My Project
+
+ A sample project.
++
++## Getting Started

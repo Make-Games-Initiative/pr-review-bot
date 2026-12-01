@@ -1,0 +1,34 @@
+services:
+  reviewer:
+    build:
+      context: .
+      dockerfile: Dockerfile.reviewer
+    ports:
+      - "8080:8080"
+    volumes:
+      - ${STORAGE_PATH:-/srv/pr-review}:/data/pr-review
+    environment:
+      - GITHUB_WEBHOOK_SECRET=${GITHUB_WEBHOOK_SECRET}
+      - GITHUB_TOKEN=${GITHUB_TOKEN}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - WORKER_URL=${WORKER_URL:-http://localhost:8800}
+      - WORKER_TOKEN=${WORKER_TOKEN}
+      - STORAGE_ROOT=/data/pr-review
+    restart: unless-stopped
+
+  # The optional GPU worker runs on a separate GPU host, not in this compose file.
+  # To run it there:
+  #
+  #   docker build -f Dockerfile.worker -t pr-review-worker .
+  #   docker run --gpus all --network host \
+  #     -e WORKER_TOKEN=<same value as the reviewer's WORKER_TOKEN> \
+  #     -e WORKER_HOST=<address of a trusted interface> \
+  #     -e WORKER_RSYNC_TARGET=user@storage-host:/data/pr-review/srclight-dbs \
+  #     -v /path/to/deploy-key-dir:/root/.ssh:ro \
+  #     pr-review-worker
+  #
+  # Or run natively (binds 127.0.0.1:8800 unless WORKER_HOST is set):
+  #   WORKER_TOKEN=... WORKER_RSYNC_TARGET=user@storage-host:/data/pr-review/srclight-dbs \
+  #   pr-review-worker
+  #
+  # Use a dedicated SSH deploy key that can only write to the srclight-dbs path.

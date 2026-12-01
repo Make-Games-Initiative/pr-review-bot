@@ -1,0 +1,38 @@
+{
+  "action": "opened",
+  "number": 42,
+  "pull_request": {
+    "number": 42,
+    "title": "Add user management API",
+    "body": "This PR adds CRUD endpoints for user management.",
+    "user": {
+      "login": "developer",
+      "id": 12345
+    },
+    "head": {
+      "ref": "feature/user-api",
+      "sha": "abc123def456",
+      "repo": {
+        "full_name": "myorg/myrepo",
+        "clone_url": "https://github.com/myorg/myrepo.git",
+        "default_branch": "main",
+        "private": true
+      }
+    },
+    "base": {
+      "ref": "main",
+      "sha": "000111222333"
+    },
+    "draft": false
+  },
+  "repository": {
+    "full_name": "myorg/myrepo",
+    "clone_url": "https://github.com/myorg/myrepo.git",
+    "default_branch": "main",
+    "private": true
+  },
+  "sender": {
+    "login": "developer",
+    "id": 12345
+  }
+}

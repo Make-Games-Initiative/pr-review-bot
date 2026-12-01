@@ -1,0 +1,14 @@
+enabled: true
+agents:
+  security: true
+  testing: true
+  blast_radius: false
+  code_quality: true
+  dependencies: true
+ignore_paths:
+  - "docs/**"
+  - "*.md"
+min_confidence: medium
+block_on_severity: high
+model: sonnet
+max_budget_per_review: 1.00

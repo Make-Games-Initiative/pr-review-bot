@@ -1,0 +1,12 @@
+.env
+*.pem
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.pr-review-*-raw.json
+.claude/

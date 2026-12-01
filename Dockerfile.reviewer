@@ -1,0 +1,68 @@
+FROM python:3.12-slim
+
+# System dependencies
+RUN apt-get update && apt-get install -y \
+    git curl rsync openssh-client \
+    && rm -rf /var/lib/apt/lists/*
+
+# Node.js 20 (for Claude Code CLI + npx context7)
+RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+    && apt-get install -y nodejs \
+    && rm -rf /var/lib/apt/lists/*
+
+# Claude Code CLI (pinned; bump deliberately)
+ARG CLAUDE_CODE_VERSION=2.0.0
+RUN npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}
+
+# gh CLI
+RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+    | dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
+    > /etc/apt/sources.list.d/github-cli.list \
+    && apt-get update && apt-get install -y gh \
+    && rm -rf /var/lib/apt/lists/*
+
+# Static analysis tools: pinned release tarballs, verified against the
+# release's published checksums file (linux x86_64).
+ARG SEMGREP_VERSION=1.95.0
+ARG GITLEAKS_VERSION=8.21.2
+ARG TRIVY_VERSION=0.57.1
+RUN pip install --no-cache-dir semgrep==${SEMGREP_VERSION}
+RUN set -eux; cd /tmp; \
+    base=https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}; \
+    tgz=gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz; \
+    curl -fsSLO "$base/$tgz"; \
+    curl -fsSLO "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"; \
+    grep " $tgz\$" gitleaks_${GITLEAKS_VERSION}_checksums.txt | sha256sum -c -; \
+    tar -xzf "$tgz" -C /usr/local/bin gitleaks; \
+    rm -f /tmp/gitleaks_*
+RUN set -eux; cd /tmp; \
+    base=https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}; \
+    tgz=trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz; \
+    curl -fsSLO "$base/$tgz"; \
+    curl -fsSLO "$base/trivy_${TRIVY_VERSION}_checksums.txt"; \
+    grep " $tgz\$" trivy_${TRIVY_VERSION}_checksums.txt | sha256sum -c -; \
+    tar -xzf "$tgz" -C /usr/local/bin trivy; \
+    rm -f /tmp/trivy_*
+
+# srclight
+RUN pip install --no-cache-dir srclight
+
+# Install pr-review
+COPY . /app
+WORKDIR /app
+RUN pip install --no-cache-dir .
+
+EXPOSE 8080
+
+# Inside the container the listener must bind all interfaces so the published
+# port works; webhook requests are authenticated by HMAC signature.
+ENV LISTEN_HOST=0.0.0.0
+
+# Volumes:
+#   /data/pr-review/repos          - cloned repos
+#   /data/pr-review/srclight-dbs   - srclight databases
+#   /data/pr-review/tmp            - ephemeral per-review files
+#   /data/pr-review/logs           - review logs
+
+CMD ["pr-review"]

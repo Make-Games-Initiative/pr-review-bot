@@ -1,0 +1,37 @@
+# .ai-review.yml — Place in your repository root to configure automated PR reviews.
+# If this file is absent, reviews run with defaults (all agents enabled).
+
+# Set to false to disable reviews for this repo entirely.
+enabled: true
+
+# Which review agents to run. All default to true.
+agents:
+  security: true
+  testing: true
+  blast_radius: true
+  code_quality: true
+  dependencies: true
+
+# Glob patterns for files to skip during review.
+ignore_paths:
+  - "docs/**"
+  - "*.md"
+  - "migrations/**"
+  - "**/*.generated.*"
+
+# Minimum confidence level for reported findings.
+# Findings below this threshold are filtered out.
+# Options: low, medium, high
+min_confidence: medium
+
+# Severity threshold that triggers REQUEST_CHANGES (blocks merge).
+# If any finding meets or exceeds this severity, the review requests changes.
+# Options: critical, high, medium, low, info
+block_on_severity: high
+
+# Claude model to use for reviews.
+# Options: sonnet, opus (opus is more thorough but slower/costlier)
+model: sonnet
+
+# Maximum dollar amount to spend per review across all agents.
+max_budget_per_review: 2.00
